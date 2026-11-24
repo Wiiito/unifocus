@@ -15,7 +15,9 @@ export GOOGLE_REDIRECT_URI="${GOOGLE_REDIRECT_URI:-${APP_URL}/auth/google/callba
 sed -i "s/listen [0-9]*;/listen ${PORT:-10000};/" /etc/nginx/http.d/default.conf
 
 # Migrations pela conexão direta (Neon: o pooler em modo transação não
-# guarda estado de sessão); o app segue usando DB_URL (pooled).
+# guarda estado de sessão). No Render o DB_URL do app também é a conexão
+# direta: com o pooler, os comandos preparados que ele guarda quebram com
+# "cached plan must not change result type" depois de cada ALTER TABLE.
 DB_URL="${DB_MIGRATION_URL:-$DB_URL}" php artisan migrate --force
 php artisan optimize
 
