@@ -27,6 +27,7 @@ class DashboardController extends Controller
                 ->take(6),
             'deck' => $picker->deck($user),
             'friends' => $user->friends()->with('streak')->orderBy('name')->get(),
+            'calendar' => $agenda->calendarData($user),
         ]);
     }
 }

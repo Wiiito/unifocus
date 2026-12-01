@@ -1,4 +1,6 @@
 {{-- Sino: últimas notificações + ativação do push neste navegador. Dados do NotificationBellComposer. --}}
+@php($alignLeft = ($align ?? 'right') === 'left')
+
 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
     <button type="button" @click="open = ! open" :aria-expanded="open"
         aria-label="{{ trans_choice('{0} Notificações|{1} Notificações, :count não lida|[2,*] Notificações, :count não lidas', $unreadNotificationCount) }}"
@@ -17,8 +19,11 @@
     <div x-show="open" x-cloak
         x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-        class="fixed inset-x-gutter top-[calc(72px+env(safe-area-inset-top,0px))] z-50 origin-top-right overflow-hidden rounded-md border border-glass
-               bg-surface-container-lowest shadow-lg md:absolute md:inset-x-auto md:end-0 md:top-auto md:mt-2 md:w-96">
+        @class([
+            'fixed inset-x-gutter top-[calc(72px+env(safe-area-inset-top,0px))] z-50 overflow-hidden rounded-2xl border border-glass bg-surface-container-lowest shadow-lg md:absolute md:inset-x-auto md:top-auto md:mt-2 md:w-96',
+            'origin-top-right md:origin-top-left md:start-0' => $alignLeft,
+            'origin-top-right md:end-0' => ! $alignLeft,
+        ])>
 
         <div class="flex items-center justify-between gap-sm border-b border-surface-variant px-4 py-3">
             <span class="font-bold text-on-surface">{{ __('Notificações') }}</span>

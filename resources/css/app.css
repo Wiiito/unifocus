@@ -71,6 +71,7 @@
 
         --header-bg: rgba(248, 250, 252, 0.88);
         --glass-border: rgba(224, 227, 229, 0.6);
+        --desktop-canvas: var(--surface-container-low);
 
         /* Scrollbars */
         --scrollbar-thumb: #bfc7d4;
@@ -157,6 +158,7 @@
 
         --header-bg: rgba(15, 23, 42, 0.88);
         --glass-border: rgba(255, 255, 255, 0.1);
+        --desktop-canvas: var(--background);
 
         --scrollbar-thumb: #475569;
         --scrollbar-thumb-hover: #64748b;
@@ -241,6 +243,68 @@
 
     .icon-filled {
         font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    /* Superfície central do Desktop conectada à aba ativa da Sidebar */
+    @media (min-width: 768px) {
+        .desktop-canvas {
+            background-color: var(--desktop-canvas);
+            transition: background-color var(--transition-normal);
+        }
+    }
+
+    /*
+     * Efeito de aba ativa interligada na Sidebar Esquerda:
+     * une o item ativo ao fundo central com curvas côncavas superior e inferior,
+     * adaptando-se automaticamente ao Tema Claro e ao Tema Escuro.
+     */
+    .sidebar-link-connected {
+        background-color: var(--desktop-canvas);
+        clip-path: inset(-24px 0 -24px -24px);
+        transition: background-color var(--transition-normal), color var(--transition-fast);
+    }
+
+    .sidebar-link-connected::before,
+    .sidebar-link-connected::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        width: 20px;
+        height: 20px;
+        background-color: transparent;
+        pointer-events: none;
+        transition: box-shadow var(--transition-normal);
+    }
+
+    .sidebar-link-connected::before {
+        top: -20px;
+        border-bottom-right-radius: 20px;
+        box-shadow: 10px 10px 0 10px var(--desktop-canvas);
+    }
+
+    .sidebar-link-connected::after {
+        bottom: -20px;
+        border-top-right-radius: 20px;
+        box-shadow: 10px -10px 0 10px var(--desktop-canvas);
+    }
+
+    /* Animação de expansão da coluna direita preenchendo o site com a Agenda */
+    .agenda-expand-enter {
+        transition: clip-path 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease-out;
+    }
+
+    .agenda-expand-start {
+        clip-path: inset(0 0 0 calc(100% - 336px));
+        opacity: 0.45;
+    }
+
+    .agenda-expand-end {
+        clip-path: inset(0 0 0 0);
+        opacity: 1;
+    }
+
+    .agenda-expand-leave {
+        transition: clip-path 0.44s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.32s ease-in;
     }
 }
 

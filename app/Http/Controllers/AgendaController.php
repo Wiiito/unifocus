@@ -6,6 +6,7 @@ use App\Support\Streaks\StreakService;
 use App\Support\Students\StudentAgenda;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class AgendaController extends Controller
 {
@@ -22,5 +23,15 @@ class AgendaController extends Controller
             'calendar' => $agenda->calendarData($user),
             'daysAhead' => self::DAYS_AHEAD,
         ]);
+    }
+
+    /**
+     * Contabiliza a abertura da agenda quando expandida inline na Home Desktop.
+     */
+    public function recordView(Request $request, StreakService $streaks): Response
+    {
+        $streaks->recordAgendaView($request->user());
+
+        return response()->noContent();
     }
 }
