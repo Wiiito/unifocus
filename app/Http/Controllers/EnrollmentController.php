@@ -100,14 +100,19 @@ class EnrollmentController extends Controller
     }
 
     /**
-     * Remove a matéria da vida do estudante. A turma é pessoal, então vai
-     * junto, com aulas, atividades e notas.
+     * Remove a matéria da vida do estudante. A turma pessoal vai junto, com
+     * aulas, atividades e notas. Da compartilhada ele só sai: presenças e
+     * notas dele somem, e o conteúdo fica para os colegas.
      */
     public function destroy(Enrollment $enrollment): RedirectResponse
     {
         Gate::authorize('delete', $enrollment);
 
-        $enrollment->classGroup->forceDelete();
+        if ($enrollment->classGroup->is_personal) {
+            $enrollment->classGroup->forceDelete();
+        } else {
+            $enrollment->delete();
+        }
 
         return redirect()->route('enrollments.index')->with('flash', __('Matéria removida.'));
     }

@@ -8,6 +8,8 @@ use App\Observers\EnrollmentStandingObserver;
 use Database\Factories\ClassGroupFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,8 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Turma = matéria + período + pessoas. Hoje toda turma é pessoal (criada pelo
- * estudante ao se matricular); turmas compartilhadas chegam com a integração.
+ * Turma = matéria + período + pessoas. A turma pessoal é criada pelo
+ * estudante ao se matricular sozinho. A compartilhada é cadastrada pela
+ * instituição: as de mesmo nome no mesmo período formam uma turma do curso
+ * (ex.: CCN3), e qualquer aluno matriculado cuida das aulas e atividades.
  */
 #[Fillable(['subject_id', 'academic_term_id', 'created_by_user_id', 'name', 'is_personal', 'schedule', 'room', 'total_classes', 'total_points', 'passing_percent', 'max_absence_percent', 'status'])]
 #[ObservedBy(EnrollmentStandingObserver::class)]
@@ -87,6 +91,15 @@ class ClassGroup extends Model implements AffectsEnrollmentStanding
     public function activities(): HasMany
     {
         return $this->hasMany(Activity::class);
+    }
+
+    /**
+     * Turmas cadastradas pela instituição, nas quais o estudante pode entrar.
+     */
+    #[Scope]
+    protected function shared(Builder $query): void
+    {
+        $query->where('is_personal', false);
     }
 
     /**

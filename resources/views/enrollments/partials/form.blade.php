@@ -1,6 +1,10 @@
-{{-- Dados da turma pessoal: compartilhado entre matricular-se e editar a matrícula. --}}
+{{--
+    Dados da turma: compartilhado entre matricular-se e editar a matrícula.
+    Em turma compartilhada, nome, período e regras vêm da instituição.
+--}}
 @php
     $classGroup = $enrollment?->classGroup;
+    $isShared = $classGroup && ! $classGroup->is_personal;
     $weekdays = [
         0 => __('Domingo'), 1 => __('Segunda'), 2 => __('Terça'), 3 => __('Quarta'),
         4 => __('Quinta'), 5 => __('Sexta'), 6 => __('Sábado'),
@@ -13,7 +17,16 @@
         <div class="flex items-center gap-2 rounded-md bg-surface-container-low px-4 py-3">
             <x-ui.subject-dot :subject="$classGroup->subject" size="size-3" />
             <span class="font-semibold text-on-surface">{{ $classGroup->subject->name }}</span>
+            @if ($isShared)
+                <span class="text-sm text-on-surface-variant">· {{ collect([$classGroup->name, $classGroup->academicTerm?->name])->filter()->join(' · ') }}</span>
+            @endif
         </div>
+
+        @if ($isShared)
+            <p class="text-sm text-on-surface-variant">
+                {{ __('Turma compartilhada: sala, total de aulas e horário valem para todos os colegas. Nome, período e regras de aprovação são da instituição.') }}
+            </p>
+        @endif
     @else
         <x-ui.field :label="__('Matéria')" for="subject_id"
             :hint="$subjects->isEmpty() ? __('Nenhuma matéria disponível. Vincule-se a uma instituição no seu perfil para ver o catálogo dela.') : null">
@@ -31,6 +44,7 @@
         </x-ui.field>
     @endif
 
+    @unless ($isShared)
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <x-ui.field :label="__('Período letivo')" for="academic_term_id"
             :hint="$terms->isEmpty() ? __('Os períodos vêm da sua instituição.') : null">
@@ -45,6 +59,7 @@
                 :value="old('name', $classGroup?->name)" :placeholder="__('Ex.: Turma A, noturno')" />
         </x-ui.field>
     </div>
+    @endunless
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <x-ui.field :label="__('Sala')" for="room">
@@ -58,6 +73,7 @@
     </div>
 
     {{-- Regras de aprovação: obrigatórias sem instituição; com instituição, vazio = regra dela. --}}
+    @unless ($isShared)
     <fieldset class="grid grid-cols-1 gap-4 rounded-md border border-surface-variant p-sm sm:grid-cols-3">
         <legend class="px-1 text-sm font-semibold text-on-surface-variant">{{ __('Regras de aprovação') }}</legend>
 
@@ -80,6 +96,7 @@
                 :value="old('max_absence_percent', $classGroup?->max_absence_percent)" :placeholder="__('Ex.: 25')" />
         </x-ui.field>
     </fieldset>
+    @endunless
 
     {{-- Horário semanal: linhas dinâmicas com Alpine; linhas sem dia são descartadas no servidor. --}}
     <fieldset x-data="{ rows: @js(array_values($schedule)) }" class="flex flex-col gap-2">

@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\Enrollments;
 
+use App\Actions\Enrollments\UpdateEnrollment;
 use App\Enums\EnrollmentStatus;
 use App\Models\Enrollment;
 use App\Models\Subject;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -21,8 +23,17 @@ class UpdateEnrollmentRequest extends ClassGroupSettingsRequest
      */
     public function rules(): array
     {
+        $classGroupRules = $this->classGroupRules();
+
+        if (! $this->enrollment()->classGroup->is_personal) {
+            $classGroupRules = Arr::only($classGroupRules, [
+                ...UpdateEnrollment::SHARED_CLASS_GROUP_ATTRIBUTES,
+                'schedule.*.weekday', 'schedule.*.start', 'schedule.*.end',
+            ]);
+        }
+
         return [
-            ...$this->classGroupRules(),
+            ...$classGroupRules,
             'status' => ['required', Rule::enum(EnrollmentStatus::class)],
         ];
     }

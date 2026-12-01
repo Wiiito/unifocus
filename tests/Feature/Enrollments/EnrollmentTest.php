@@ -172,6 +172,50 @@ class EnrollmentTest extends TestCase
         $this->assertSame(0, ClassGroup::withTrashed()->count());
     }
 
+    public function test_leaving_a_shared_class_keeps_it_for_the_classmates(): void
+    {
+        $classGroup = ClassGroup::factory()->shared()->create();
+        $user = User::factory()->create();
+        $enrollment = Enrollment::factory()->for($classGroup)->for($user)->create();
+        $classmateEnrollment = Enrollment::factory()->for($classGroup)->create();
+
+        $this->actingAs($user)->delete(route('enrollments.destroy', $enrollment))->assertRedirect(route('enrollments.index'));
+
+        $this->assertModelMissing($enrollment);
+        $this->assertModelExists($classGroup);
+        $this->assertModelExists($classmateEnrollment);
+    }
+
+    public function test_editing_a_shared_class_changes_only_room_schedule_and_total_classes(): void
+    {
+        $term = AcademicTerm::factory()->create();
+        $classGroup = ClassGroup::factory()->shared()
+            ->for(Subject::factory()->for($term->institution))
+            ->for($term)
+            ->create(['name' => 'CCN3']);
+        $user = $this->memberOf($term->institution);
+        $enrollment = Enrollment::factory()->for($classGroup)->for($user)->create();
+
+        $this->actingAs($user)
+            ->put(route('enrollments.update', $enrollment), [
+                'status' => EnrollmentStatus::Active->value,
+                'name' => 'Minha turma',
+                'academic_term_id' => '',
+                'total_points' => 10,
+                'room' => 'Sala 204',
+                'total_classes' => 36,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('enrollments.show', $enrollment));
+
+        $classGroup->refresh();
+        $this->assertSame('Sala 204', $classGroup->room);
+        $this->assertSame(36, $classGroup->total_classes);
+        $this->assertSame('CCN3', $classGroup->name);
+        $this->assertSame($term->id, $classGroup->academic_term_id);
+        $this->assertNull($classGroup->total_points);
+    }
+
     private function memberOf(Institution ...$institutions): User
     {
         $user = User::factory()->create();

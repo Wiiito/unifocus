@@ -19,20 +19,12 @@ class EnrollmentPolicy
 
     /**
      * Editar a matrícula e o conteúdo da turma (aulas, atividades, notas).
-     * Só vale para turma pessoal: turmas compartilhadas serão mantidas pela
-     * instituição quando a integração existir.
+     * Em turma compartilhada o conteúdo é colaborativo: qualquer aluno
+     * matriculado cuida dele, e presença, entrega e nota seguem individuais.
      */
     public function update(User $user, Enrollment $enrollment): Response
     {
-        $response = $this->ownedBy($user, $enrollment);
-
-        if ($response->denied()) {
-            return $response;
-        }
-
-        return $enrollment->classGroup->is_personal
-            ? Response::allow()
-            : Response::deny(__('Esta turma é mantida pela instituição.'));
+        return $this->ownedBy($user, $enrollment);
     }
 
     public function delete(User $user, Enrollment $enrollment): Response

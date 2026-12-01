@@ -33,6 +33,18 @@ class ClassGroupFactory extends Factory
     }
 
     /**
+     * Turma cadastrada pela instituição (ex.: CCN3), sem dono e com as regras
+     * dela. Use com um período da instituição para que alunos possam entrar.
+     */
+    public function shared(): static
+    {
+        return $this->withoutOwnRules()->state(fn (): array => [
+            'created_by_user_id' => null,
+            'is_personal' => false,
+        ]);
+    }
+
+    /**
      * Sem regras próprias: herda da instituição (ou fica sem regras).
      */
     public function withoutOwnRules(): static

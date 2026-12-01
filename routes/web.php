@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\Enrollments\ActivityController;
 use App\Http\Controllers\Enrollments\GradeEntryController;
+use App\Http\Controllers\Enrollments\JoinClassController;
 use App\Http\Controllers\Enrollments\LessonController;
 use App\Http\Controllers\FriendshipController;
 use App\Http\Controllers\InstitutionMembershipController;
@@ -28,6 +29,10 @@ Route::get('/subjects/{subject}', [SubjectController::class, 'show'])->name('sub
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    /** Antes do resource: senão "join" seria lido como {enrollment}. */
+    Route::get('/enrollments/join', [JoinClassController::class, 'create'])->name('enrollments.join.create');
+    Route::post('/enrollments/join', [JoinClassController::class, 'store'])->name('enrollments.join.store');
 
     Route::resource('enrollments', EnrollmentController::class);
 

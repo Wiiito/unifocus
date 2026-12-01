@@ -102,6 +102,28 @@ class LessonTest extends TestCase
         $this->assertSame(0, Lesson::count());
     }
 
+    public function test_lesson_of_a_shared_class_reaches_classmates_without_their_attendance(): void
+    {
+        $classGroup = ClassGroup::factory()->shared()->create(['total_classes' => 72]);
+        [$author, $classmate] = User::factory()->count(2)->create();
+        $authorEnrollment = Enrollment::factory()->for($classGroup)->for($author)->create();
+        $classmateEnrollment = Enrollment::factory()->for($classGroup)->for($classmate)->create();
+
+        $this->actingAs($author)
+            ->post(route('enrollments.lessons.store', $authorEnrollment), $this->payload([
+                'title' => 'Aula de normalização',
+                'attendance_status' => AttendanceStatus::Absent->value,
+            ]))
+            ->assertRedirect(route('enrollments.show', $authorEnrollment).'#aulas');
+
+        $this->actingAs($classmate)
+            ->get(route('enrollments.show', $classmateEnrollment))
+            ->assertOk()
+            ->assertSee('Aula de normalização');
+        $this->assertSame(1, $authorEnrollment->fresh()->absence_count);
+        $this->assertSame(0, $classmateEnrollment->fresh()->absence_count);
+    }
+
     public function test_title_and_date_are_required(): void
     {
         [$user, $enrollment] = $this->enrollment();

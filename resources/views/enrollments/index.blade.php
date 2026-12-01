@@ -1,6 +1,10 @@
 <x-app-layout>
     <x-ui.page-header :title="__('Minhas matérias')" :description="__('Notas, faltas e situação de cada matéria que você cursa.')">
         <x-slot:actions>
+            <x-ui.button :href="route('enrollments.join.create')" variant="secondary">
+                <x-ui.icon name="group_add" size="text-xl" />
+                {{ __('Entrar em uma turma') }}
+            </x-ui.button>
             <x-ui.button :href="route('enrollments.create')">
                 <x-ui.icon name="add" size="text-xl" />
                 {{ __('Adicionar matéria') }}
@@ -12,7 +16,10 @@
         <x-ui.card>
             <x-ui.empty-state icon="menu_book" :title="__('Você ainda não adicionou matérias')"
                 :description="__('Adicione as matérias do semestre para acompanhar pontos, faltas e prazos em um só lugar.')">
-                <x-ui.button :href="route('enrollments.create')">{{ __('Adicionar a primeira matéria') }}</x-ui.button>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <x-ui.button :href="route('enrollments.join.create')" variant="secondary">{{ __('Entrar em uma turma') }}</x-ui.button>
+                    <x-ui.button :href="route('enrollments.create')">{{ __('Adicionar a primeira matéria') }}</x-ui.button>
+                </div>
             </x-ui.empty-state>
         </x-ui.card>
     @endif
