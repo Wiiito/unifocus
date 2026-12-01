@@ -1,0 +1,12 @@
+[
+    {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "br.com.unifocus.app",
+            "sha256_cert_fingerprints": [
+                "43:78:1B:C7:98:33:B1:9D:B6:33:99:39:73:9D:F0:49:C8:25:A9:AD:37:19:A4:8E:33:95:A7:DB:72:01:5E:7C"
+            ]
+        }
+    }
+]
