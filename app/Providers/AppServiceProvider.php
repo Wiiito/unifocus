@@ -51,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
         Livewire::addPersistentMiddleware([EnsureUserIsAdmin::class]);
 
         View::composer(
-            ['layouts.partials.header', 'layouts.partials.sidebar', 'dashboard'],
+            ['layouts.partials.header', 'layouts.partials.desktop-topbar', 'layouts.partials.sidebar', 'dashboard'],
             DailyChallengeComposer::class,
         );
 

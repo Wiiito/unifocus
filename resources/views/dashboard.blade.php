@@ -1,30 +1,168 @@
 <x-app-layout>
 
     {{-- =========================================================================
-         1. VERSÃO DESKTOP (>= md): LAYOUT ORIGINAL 100% PRESERVADO
+         1. VERSÃO DESKTOP (>= md): LAYOUT 3 COLUNAS LEARNTHRU + EXPANSÃO DA AGENDA
          ========================================================================= --}}
-    <div class="hidden md:flex flex-col gap-md">
-        {{-- Linha 1: estatísticas rápidas --}}
-        <section class="grid grid-cols-1 gap-md md:grid-cols-2" aria-label="{{ __('Estatísticas Rápidas') }}">
-            <x-dashboard.streaks :board="$dailyBoard" :friends="$friends" />
-            <x-dashboard.grades :enrollments="$enrollments" />
-        </section>
+    @php
+        $desktopUser = auth()->user();
+        $firstName = str($desktopUser?->name ?? __('Estudante'))->before(' ');
+        $pendingChallenges = max(0, $dailyBoard->total() - $dailyBoard->completedCount());
+    @endphp
 
-        {{-- Linha 2: revisão diária e cronograma --}}
-        <section class="grid grid-cols-1 gap-md lg:grid-cols-[2fr_1fr]" aria-label="{{ __('Estudos e Atividades') }}">
-            <x-dashboard.flashcard :deck="$deck" />
-            <x-dashboard.upcoming :items="$upcoming" />
-        </section>
+    <div class="relative hidden min-h-screen w-full overflow-x-hidden md:flex"
+        x-data="desktopHomeAgenda({
+            dashboardUrl: @js(route('dashboard')),
+            agendaUrl: @js(route('agenda')),
+            recordViewUrl: @js(route('agenda.record-view')),
+            csrfToken: @js(csrf_token()),
+        })"
+        @keydown.escape.window="if (expanded) collapse()">
 
-        {{-- Linha 3: desafios --}}
-        <section id="desafios" class="scroll-mt-28" aria-label="{{ __('Desafios Diários') }}">
-            <x-dashboard.challenges :board="$dailyBoard" />
-        </section>
+        {{-- VISÃO PADRÃO: Coluna Central + Coluna Direita (Perfil, Calendário e Próximas) --}}
+        <div x-show="! expanded"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            class="flex min-h-screen w-full min-w-0 flex-1">
+
+            {{-- COLUNA CENTRAL --}}
+            <div class="desktop-canvas flex min-w-0 flex-1 flex-col gap-6 px-6 py-6 lg:px-8">
+                {{-- Barra Superior Integrada (sem perfil, pois o perfil está na coluna direita) --}}
+                @include('layouts.partials.desktop-topbar', ['hideProfile' => true])
+
+                <x-ui.flash />
+
+                {{-- Banner Hero de Boas-Vindas (inspirado em "Welcome back, Stella Walton!") --}}
+                <section aria-label="{{ __('Boas-vindas') }}"
+                    class="relative flex items-center justify-between gap-6 overflow-hidden rounded-2xl border border-card-border bg-card px-7 py-6 shadow-card">
+                    <div class="relative z-10 flex max-w-lg flex-col items-start">
+                        <h1 class="text-2xl font-extrabold tracking-tight text-on-surface lg:text-[1.65rem]">
+                            {{ __('Bem-vindo(a) de volta, :name!', ['name' => $firstName]) }}
+                        </h1>
+
+                        <p class="mt-2 text-sm leading-relaxed text-on-surface-variant">
+                            @if ($dailyBoard->isComplete())
+                                {{ __('Todos os seus desafios diários estão concluídos hoje! Continue treinando com questões das suas matérias para fixar o conteúdo.') }}
+                            @else
+                                {{ __('Você tem :challenges desafio(s) diário(s) pendente(s) hoje e :subjects matéria(s) em andamento. Mantenha seu ritmo de estudos em dia!', [
+                                    'challenges' => $pendingChallenges,
+                                    'subjects' => $enrollments->count(),
+                                ]) }}
+                            @endif
+                        </p>
+
+                        <a href="{{ route('practice.show') }}"
+                            class="mt-5 inline-flex items-center gap-2 rounded-full bg-secondary px-6 py-2.5 text-sm font-bold text-on-secondary shadow-[0_8px_20px_rgba(43,91,181,0.28)] transition-all duration-normal ease-bounce hover:-translate-y-0.5 hover:bg-primary hover:shadow-[0_12px_24px_rgba(0,97,164,0.34)] active:scale-95">
+                            <x-ui.icon name="psychology" filled size="text-lg" />
+                            <span>{{ __('Praticar') }}</span>
+                        </a>
+                    </div>
+
+                    {{-- Ilustração Isométrica Acadêmica (100% na paleta azul oficial do UniFocus) --}}
+                    <div class="pointer-events-none relative hidden h-40 w-56 shrink-0 items-center justify-center lg:flex" aria-hidden="true">
+                        <svg viewBox="0 0 240 176" class="size-full drop-shadow-sm">
+                            <defs>
+                                <linearGradient id="unifocusHeroBook1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="var(--primary)" />
+                                    <stop offset="100%" stop-color="var(--primary-hover)" />
+                                </linearGradient>
+                                <linearGradient id="unifocusHeroBook2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="var(--secondary-container)" />
+                                    <stop offset="100%" stop-color="var(--secondary)" />
+                                </linearGradient>
+                                <linearGradient id="unifocusHeroTablet" x1="0%" y1="100%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="var(--primary-fixed)" />
+                                    <stop offset="100%" stop-color="var(--surface)" />
+                                </linearGradient>
+                            </defs>
+
+                            {{-- Sombra suave de base --}}
+                            <ellipse cx="124" cy="148" rx="78" ry="16" fill="var(--primary)" opacity="0.10" />
+
+                            {{-- Livro Inferior (Azul Primário) --}}
+                            <path d="M40 116 L122 76 L204 116 L122 156 Z" fill="url(#unifocusHeroBook1)" />
+                            <path d="M40 116 L122 156 L122 166 L40 126 Z" fill="var(--primary-hover)" />
+                            <path d="M204 116 L122 156 L122 166 L204 126 Z" fill="var(--primary-fixed)" opacity="0.92" />
+
+                            {{-- Livro Intermediário (Azul Secundário) --}}
+                            <path d="M52 92 L126 56 L198 92 L124 128 Z" fill="url(#unifocusHeroBook2)" />
+                            <path d="M52 92 L124 128 L124 137 L52 101 Z" fill="var(--secondary)" />
+                            <path d="M198 92 L124 128 L124 137 L198 101 Z" fill="var(--secondary-fixed)" opacity="0.95" />
+
+                            {{-- Card / Tablet Superior de Estudos --}}
+                            <path d="M74 62 L134 32 L188 58 L128 88 Z" fill="url(#unifocusHeroTablet)" stroke="var(--primary-container)" stroke-width="2" />
+                            <circle cx="114" cy="60" r="4" fill="var(--primary)" />
+                            <circle cx="126" cy="54" r="4" fill="var(--secondary)" />
+                            <circle cx="138" cy="48" r="4" fill="var(--tertiary)" />
+                            <line x1="106" y1="68" x2="146" y2="48" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" opacity="0.55" />
+                            <line x1="114" y1="74" x2="154" y2="54" stroke="var(--secondary)" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+                        </svg>
+                    </div>
+                </section>
+
+                {{-- Aba 1: Resumo de Notas (Cards em gradiente estilo "Classes" do Learnthru) --}}
+                <x-dashboard.grades :enrollments="$enrollments" />
+
+                {{-- Abas 2 e 3: Streaks + Revisão Diária (Flashcard 3D) --}}
+                <section class="grid grid-cols-1 gap-5 xl:grid-cols-2" aria-label="{{ __('Streaks e Revisão Diária') }}">
+                    <x-dashboard.streaks :board="$dailyBoard" :friends="$friends" variant="learnthru" />
+                    <x-dashboard.flashcard :deck="$deck" variant="learnthru" />
+                </section>
+
+                {{-- Aba 4: Desafios Diários (Lista/Tabela estilo "Lessons" do Learnthru) --}}
+                <section id="desafios" class="scroll-mt-8" aria-label="{{ __('Desafios Diários') }}">
+                    <x-dashboard.challenges :board="$dailyBoard" variant="learnthru" />
+                </section>
+            </div>
+
+            {{-- COLUNA DIREITA: Perfil + Calendário Expansível + Próximas (Aba 5) --}}
+            <x-dashboard.right-sidebar :calendar="$calendar" :upcoming="$upcoming" />
+        </div>
+
+        {{-- VISÃO EXPANDIDA: Página Completa de Agenda completando o site da direita para a esquerda --}}
+        <div x-show="expanded" x-cloak
+            x-transition:enter="agenda-expand-enter"
+            x-transition:enter-start="agenda-expand-start"
+            x-transition:enter-end="agenda-expand-end"
+            x-transition:leave="agenda-expand-leave"
+            x-transition:leave-start="agenda-expand-end"
+            x-transition:leave-end="agenda-expand-start"
+            class="desktop-canvas flex min-h-screen w-full min-w-0 flex-1 flex-col px-7 py-6 lg:px-10">
+
+            <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex-1">
+                        @include('layouts.partials.desktop-topbar', ['hideProfile' => false])
+                    </div>
+                </div>
+
+                {{-- Barra de retorno suave recolhendo de volta para o calendário lateral --}}
+                <div class="flex items-center justify-between rounded-2xl border border-glass bg-surface px-5 py-3 shadow-sm">
+                    <div class="flex items-center gap-2.5 text-sm font-bold text-on-surface">
+                        <span class="flex size-8 items-center justify-center rounded-xl bg-primary-fixed text-primary dark:bg-primary-container dark:text-on-primary-container">
+                            <x-ui.icon name="calendar_month" size="text-lg" />
+                        </span>
+                        <span>{{ __('Visualização Completa da Agenda') }}</span>
+                    </div>
+
+                    <button type="button" @click="collapse()"
+                        class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-on-primary shadow-sm transition duration-fast hover:bg-primary-hover active:scale-95">
+                        <x-ui.icon name="close_fullscreen" size="text-base" />
+                        <span>{{ __('Recolher para o Painel') }}</span>
+                    </button>
+                </div>
+
+                <x-academic.general-agenda :calendar="$calendar" :days-ahead="30" />
+            </div>
+        </div>
     </div>
 
 
     {{-- =========================================================================
-         2. VERSÃO MOBILE (< md): HOME PAGE COM BANNER E SHEET ARREDONDADO
+         2. VERSÃO MOBILE (< md): HOME PAGE COM BANNER E SHEET ARREDONDADO (INTACTA)
          ========================================================================= --}}
     <div class="flex md:hidden min-h-screen flex-col justify-between">
 

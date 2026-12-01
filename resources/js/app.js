@@ -341,6 +341,88 @@ Alpine.data('generalAgenda', ({ initialYear, initialMonth, today, activities = [
     })
 );
 
+/**
+ * Mini-calendário interativo da coluna direita na Home Desktop (estilo Learnthru).
+ */
+Alpine.data('miniAgendaCalendar', ({ initialYear, initialMonth, today, activities = [], lessons = [], events = [] }) =>
+    createCalendarBase({
+        initialYear,
+        initialMonth,
+        today,
+        resolveItems: (state, iso) => [
+            ...state.activities.filter((a) => a.date === iso),
+            ...state.lessons.filter((l) => l.date === iso),
+            ...state.events.filter((e) => iso >= e.startsOn && iso <= e.endsOn),
+        ],
+        collectDates: (state) => [
+            ...state.activities.map((a) => a.date),
+            ...state.lessons.map((l) => l.date),
+            ...state.events.flatMap((e) => [e.startsOn, e.endsOn]),
+        ],
+        extra: { activities, lessons, events },
+    })
+);
+
+/**
+ * Controlador de expansão animada da Agenda na Home Desktop:
+ * expande o painel direito completando a área principal do site, sincroniza a URL
+ * com /agenda e contabiliza a visita diária no StreakService.
+ */
+Alpine.data('desktopHomeAgenda', ({ dashboardUrl, agendaUrl, recordViewUrl, csrfToken }) => ({
+    expanded: false,
+    recordedOnce: false,
+
+    init() {
+        window.addEventListener('popstate', () => {
+            const isAgendaPath = window.location.pathname.replace(/\/+$/, '') === new URL(agendaUrl, window.location.origin).pathname.replace(/\/+$/, '');
+            this.expanded = isAgendaPath;
+        });
+    },
+
+    expand() {
+        if (this.expanded) {
+            return;
+        }
+
+        this.expanded = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        try {
+            window.history.pushState({ agendaExpanded: true }, '', agendaUrl);
+        } catch {
+            // Ignora falha de pushState em contextos restritos.
+        }
+
+        if (!this.recordedOnce && recordViewUrl) {
+            this.recordedOnce = true;
+            fetch(recordViewUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+            }).catch(() => {});
+        }
+    },
+
+    collapse() {
+        if (!this.expanded) {
+            return;
+        }
+
+        this.expanded = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        try {
+            window.history.pushState({ agendaExpanded: false }, '', dashboardUrl);
+        } catch {
+            // Ignora falha de pushState.
+        }
+    },
+}));
+
 window.Alpine = Alpine;
 
 Alpine.start();

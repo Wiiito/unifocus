@@ -34,30 +34,40 @@
 <body class="min-h-screen">
     @php($isDashboard = request()->routeIs('dashboard'))
 
+    {{-- Header fixo apenas no Mobile das páginas internas --}}
     @include('layouts.partials.header')
 
     <div @class([
-        'mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-md md:grid-cols-[220px_1fr] md:px-md lg:grid-cols-[260px_1fr] md:mb-md',
-        'md:mt-[calc(84px+env(safe-area-inset-top,0px))]' => $isDashboard,
-        'px-gutter mt-[calc(84px+env(safe-area-inset-top,0px))] mb-[calc(84px+env(safe-area-inset-bottom,0px))]' => ! $isDashboard,
+        'w-full md:flex md:min-h-screen',
+        'max-md:px-gutter max-md:mt-[calc(84px+env(safe-area-inset-top,0px))] max-md:mb-[calc(84px+env(safe-area-inset-bottom,0px))]' => ! $isDashboard,
     ])>
         @include('layouts.partials.sidebar')
 
-        <main @class([
-            'flex flex-col min-w-0',
-            'md:gap-md' => $isDashboard,
-            'gap-md' => ! $isDashboard,
-        ])>
-            @isset($header)
-                <header class="flex items-center justify-between">
-                    {{ $header }}
-                </header>
-            @endisset
+        @if ($isDashboard)
+            <main class="flex min-w-0 flex-1 flex-col">
+                <div class="md:hidden">
+                    <x-ui.flash />
+                </div>
 
-            <x-ui.flash />
+                {{ $slot }}
+            </main>
+        @else
+            <main class="desktop-canvas flex min-w-0 flex-1 flex-col md:px-7 md:py-6 lg:px-10">
+                <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-md">
+                    @include('layouts.partials.desktop-topbar', ['hideProfile' => false])
 
-            {{ $slot }}
-        </main>
+                    @isset($header)
+                        <header class="flex items-center justify-between">
+                            {{ $header }}
+                        </header>
+                    @endisset
+
+                    <x-ui.flash />
+
+                    {{ $slot }}
+                </div>
+            </main>
+        @endif
     </div>
 
     @include('layouts.partials.bottom-nav')

@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('enrollments.grade-entries', GradeEntryController::class)->except(['index', 'show'])->scoped();
 
     Route::get('/agenda', AgendaController::class)->name('agenda');
+    Route::post('/agenda/view', [AgendaController::class, 'recordView'])->name('agenda.record-view');
     Route::get('/report-card', ReportCardController::class)->name('report-card');
 
     Route::get('/practice', [PracticeController::class, 'show'])->name('practice.show');
