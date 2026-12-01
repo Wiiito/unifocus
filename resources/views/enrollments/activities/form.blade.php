@@ -72,4 +72,19 @@
             <button type="submit" class="text-sm font-semibold text-error hover:underline">{{ __('Remover atividade') }}</button>
         </form>
     @endif
+
+    {{-- Conversa entre os estudantes que cadastraram esta mesma atividade --}}
+    @if ($comments !== null)
+        <x-ui.card id="comentarios" class="scroll-mt-28">
+            <x-ui.card-title icon="forum" class="mb-1">{{ __('Comentários da turma') }}</x-ui.card-title>
+            <p class="mb-md text-xs text-on-surface-variant">
+                {{ trans_choice(':count colega da sua instituição também tem esta atividade. Tire dúvidas e ajudem-se por aqui.|:count colegas da sua instituição também têm esta atividade. Tirem dúvidas e ajudem-se por aqui.', $classmatesCount) }}
+            </p>
+
+            <x-community.comment-thread :comments="$comments" :action="route('enrollments.activities.comments.store', [$enrollment, $activity])"
+                :placeholder="__('Pergunte algo sobre a atividade ou ajude um colega...')"
+                :empty-title="__('Ninguém comentou ainda')"
+                :empty-description="__('Comece a conversa: dúvidas sobre o conteúdo, o formato ou o prazo.')" />
+        </x-ui.card>
+    @endif
 </x-app-layout>

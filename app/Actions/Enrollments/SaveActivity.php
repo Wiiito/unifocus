@@ -2,6 +2,7 @@
 
 namespace App\Actions\Enrollments;
 
+use App\Actions\Communities\LinkSharedActivity;
 use App\Enums\ActivityType;
 use App\Enums\GradeKind;
 use App\Enums\SubmissionStatus;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  */
 class SaveActivity
 {
+    public function __construct(private LinkSharedActivity $linkSharedActivity) {}
+
     /**
      * @param  array{title: string, description?: string|null, type: string, max_points?: float|null, weight: float, due_at?: string|null, submission_status: string, points?: float|null}  $data
      */
@@ -29,6 +32,13 @@ class SaveActivity
             ]);
 
             $activity->fill(Arr::only($data, ['title', 'description', 'type', 'max_points', 'weight', 'due_at']))->save();
+
+            /** Quem adotou uma sugestão já chega com o grupo definido. */
+            $isNewWithoutGroup = $activity->wasRecentlyCreated && $activity->shared_activity_id === null;
+
+            if ($isNewWithoutGroup || $activity->wasChanged(['title', 'type', 'due_at'])) {
+                $this->linkSharedActivity->handle($enrollment, $activity);
+            }
 
             $points = $activity->isGraded() ? ($data['points'] ?? null) : null;
 

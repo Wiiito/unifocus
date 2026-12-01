@@ -4,6 +4,8 @@ use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\Enrollments\ActivityController;
+use App\Http\Controllers\Enrollments\ActivitySuggestionController;
+use App\Http\Controllers\Enrollments\CommunityCommentController;
 use App\Http\Controllers\Enrollments\GradeEntryController;
 use App\Http\Controllers\Enrollments\LessonController;
 use App\Http\Controllers\FriendshipController;
@@ -37,6 +39,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('enrollments.lessons', LessonController::class)->except(['index', 'show'])->scoped();
     Route::resource('enrollments.activities', ActivityController::class)->except(['index', 'show'])->scoped();
     Route::resource('enrollments.grade-entries', GradeEntryController::class)->except(['index', 'show'])->scoped();
+
+    /**
+     * Comunidade da matéria (estudantes da mesma instituição cursando a mesma
+     * matéria): sugestões de atividades dos colegas, mural e comentários.
+     */
+    Route::prefix('enrollments/{enrollment}')->name('enrollments.')->group(function () {
+        Route::post('/suggestions/{sharedActivity}', [ActivitySuggestionController::class, 'store'])->name('suggestions.store');
+        Route::post('/suggestions/{sharedActivity}/dismiss', [ActivitySuggestionController::class, 'dismiss'])->name('suggestions.dismiss');
+
+        Route::post('/comments', [CommunityCommentController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('comments.store');
+        Route::post('/activities/{activity}/comments', [CommunityCommentController::class, 'storeForActivity'])
+            ->middleware('throttle:30,1')
+            ->scopeBindings()
+            ->name('activities.comments.store');
+    });
+    Route::delete('/community-comments/{comment}', [CommunityCommentController::class, 'destroy'])->name('community-comments.destroy');
 
     Route::get('/agenda', AgendaController::class)->name('agenda');
     Route::post('/agenda/view', [AgendaController::class, 'recordView'])->name('agenda.record-view');

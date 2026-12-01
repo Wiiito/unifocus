@@ -10,8 +10,10 @@ use App\Http\Requests\Enrollments\UpdateEnrollmentRequest;
 use App\Models\AcademicTerm;
 use App\Models\Enrollment;
 use App\Models\Subject;
+use App\Models\SubjectCommunity;
 use App\Models\User;
 use App\Support\Academic\EnrollmentStandingCalculator;
+use App\Support\Communities\SharedActivities;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -53,7 +55,10 @@ class EnrollmentController extends Controller
             ->with('flash', __('Matrícula criada. Agora é só registrar aulas, atividades e notas.'));
     }
 
-    public function show(Enrollment $enrollment, EnrollmentStandingCalculator $calculator): View
+    /** Comentários do mural exibidos na página da matéria. */
+    private const BOARD_COMMENTS_LIMIT = 30;
+
+    public function show(Enrollment $enrollment, EnrollmentStandingCalculator $calculator, SharedActivities $sharedActivities): View
     {
         Gate::authorize('view', $enrollment);
 
@@ -63,17 +68,29 @@ class EnrollmentController extends Controller
             'classGroup.academicTerm.events',
         ]);
 
+        $activities = $enrollment->activities()
+            ->with([
+                'submissions' => fn ($query) => $query->whereBelongsTo($enrollment),
+                'gradeEntries' => fn ($query) => $query->whereBelongsTo($enrollment),
+            ])
+            ->orderByRaw('due_at IS NULL')
+            ->orderBy('due_at')
+            ->get();
+
+        $community = SubjectCommunity::forEnrollment($enrollment);
+        $sharedActivityIds = $activities->pluck('shared_activity_id');
+
         return view('enrollments.show', [
             'enrollment' => $enrollment,
             'standing' => $calculator->calculate($enrollment),
-            'activities' => $enrollment->activities()
-                ->with([
-                    'submissions' => fn ($query) => $query->whereBelongsTo($enrollment),
-                    'gradeEntries' => fn ($query) => $query->whereBelongsTo($enrollment),
-                ])
-                ->orderByRaw('due_at IS NULL')
-                ->orderBy('due_at')
-                ->get(),
+            'activities' => $activities,
+            'community' => $community,
+            'suggestions' => $community && $enrollment->status === EnrollmentStatus::Active
+                ? $sharedActivities->suggestionsFor($enrollment, $community)
+                : collect(),
+            'classmatesCount' => $community ? $sharedActivities->classmatesCount($enrollment, $community, $sharedActivityIds) : collect(),
+            'commentsCount' => $community ? $sharedActivities->commentsCount($sharedActivityIds) : collect(),
+            'boardComments' => $community?->boardComments()->with('user')->latest()->limit(self::BOARD_COMMENTS_LIMIT)->get() ?? collect(),
             'lessons' => $enrollment->lessons()
                 ->with(['attendances' => fn ($query) => $query->whereBelongsTo($enrollment)])
                 ->latest('starts_at')

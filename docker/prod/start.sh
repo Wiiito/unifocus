@@ -21,6 +21,9 @@ sed -i "s/listen [0-9]*;/listen ${PORT:-10000};/" /etc/nginx/http.d/default.conf
 DB_URL="${DB_MIGRATION_URL:-$DB_URL}" php artisan migrate --force
 php artisan optimize
 
+# Liga as atividades já cadastradas às dos colegas (sugestões e comentários).
+php artisan communities:link-activities || true
+
 chown -R www-data:www-data storage bootstrap/cache
 
 # Fila, agendador e FPM rodam como www-data: com HOME=/root o libpq tenta ler

@@ -142,6 +142,15 @@
                     </span>
                 </span>
 
+                @php($classmates = $classmatesCount->get($activity->shared_activity_id, 0))
+                @if ($classmates > 0)
+                    <span class="flex shrink-0 items-center gap-1 text-xs font-medium text-primary"
+                        title="{{ trans_choice(':count colega também tem esta atividade|:count colegas também têm esta atividade', $classmates) }}">
+                        <x-ui.icon name="forum" size="text-base" />
+                        {{ $commentsCount->get($activity->shared_activity_id, 0) }}
+                    </span>
+                @endif
+
                 @if ($activity->isGraded())
                     <span class="flex shrink-0 items-center gap-1.5">
                         @include('enrollments.partials.weight-badge', ['weight' => $activity->weight])
@@ -155,6 +164,8 @@
             <x-ui.empty-state icon="assignment" :title="__('Nenhuma atividade registrada')"
                 :description="__('Registre provas, trabalhos e tarefas para acompanhar prazos e pontos.')" />
         @endforelse
+
+        @include('enrollments.partials.activity-suggestions')
     </x-ui.card>
 
     {{-- Notas avulsas --}}
@@ -222,5 +233,26 @@
             <x-ui.empty-state icon="school" :title="__('Nenhuma aula registrada')"
                 :description="__('Registre as aulas e marque suas faltas para acompanhar a frequência.')" />
         @endforelse
+    </x-ui.card>
+
+    {{-- Mural da matéria: estudantes da mesma instituição cursando a mesma matéria --}}
+    <x-ui.card id="mural" class="scroll-mt-28">
+        <x-ui.card-title icon="forum" class="mb-1">{{ __('Mural da matéria') }}</x-ui.card-title>
+
+        @if ($community)
+            <p class="mb-md text-xs text-on-surface-variant">
+                {{ __('Visível para os estudantes da :institution que cursam :subject.', ['institution' => $community->institution->name, 'subject' => $subject->name]) }}
+            </p>
+
+            <x-community.comment-thread :comments="$boardComments" :action="route('enrollments.comments.store', $enrollment)" newest-first
+                :placeholder="__('Compartilhe uma dica, tire uma dúvida, combine um grupo de estudo...')"
+                :empty-title="__('O mural está vazio')"
+                :empty-description="__('Seja o primeiro a escrever para a turma.')" />
+        @else
+            <x-ui.empty-state icon="domain" :title="__('Mural indisponível')"
+                :description="__('O mural e as atividades dos colegas aparecem quando você está vinculado à instituição desta matéria.')">
+                <x-ui.button :href="route('profile.edit')" variant="secondary">{{ __('Vincular instituição') }}</x-ui.button>
+            </x-ui.empty-state>
+        @endif
     </x-ui.card>
 </x-app-layout>

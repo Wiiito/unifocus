@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 /** Lembretes push (horário de config('app.timezone')). */
 Schedule::command('notifications:deadlines')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('notifications:streaks')->dailyAt('20:00')->withoutOverlapping();
+
+/** Liga atividades soltas às dos colegas (ver LinkSharedActivitiesCommand). */
+Schedule::command('communities:link-activities')->hourly()->withoutOverlapping();
