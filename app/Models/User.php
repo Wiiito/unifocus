@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\MembershipStatus;
+use App\Enums\NotificationCategory;
 use App\Models\Concerns\HasOauthIdentities;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -33,7 +34,18 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_preferences' => 'array',
+            'notifications_prompted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * O estudante quer receber este tipo de notificação no celular? Ligado
+     * por padrão: só desliga o que ele desmarcou em Configurações → Notificações.
+     */
+    public function wantsPushFor(NotificationCategory $category): bool
+    {
+        return (bool) ($this->notification_preferences[$category->value] ?? true);
     }
 
     /**

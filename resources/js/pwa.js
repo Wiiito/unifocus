@@ -66,12 +66,21 @@ const usesKey = (subscription, publicKey) => {
 
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
+/** Sem serviço de push disponível, o subscribe() pode nunca responder; desiste depois disso. */
+const SUBSCRIBE_TIMEOUT_MS = 20000;
+
+const withTimeout = (promise, ms) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado.')), ms)),
+]);
+
 /**
- * Botão "Ativar notificações" do sino.
+ * Estado e ações do push neste navegador. Usado pelo sino, pela tela
+ * Configurações → Notificações e pelo convite do primeiro acesso.
  *
  * @param {{publicKey: string, subscribeUrl: string, syncedEndpoint: string|null}} config
  */
-Alpine.data('pushNotifications', ({ publicKey, subscribeUrl, syncedEndpoint }) => ({
+const createPushNotifications = ({ publicKey, subscribeUrl, syncedEndpoint }) => ({
     supported: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
 
     /** No iOS o push só existe com o app instalado na Tela de Início. */
@@ -90,7 +99,7 @@ Alpine.data('pushNotifications', ({ publicKey, subscribeUrl, syncedEndpoint }) =
         if (!this.supported) return;
 
         try {
-            const registration = await navigator.serviceWorker.ready;
+            const registration = await withTimeout(navigator.serviceWorker.ready, SUBSCRIBE_TIMEOUT_MS);
             let subscription = await registration.pushManager.getSubscription();
 
             if (subscription && !usesKey(subscription, publicKey)) {
@@ -117,15 +126,9 @@ Alpine.data('pushNotifications', ({ publicKey, subscribeUrl, syncedEndpoint }) =
             this.permission = await Notification.requestPermission();
             if (this.permission !== 'granted') return;
 
+            await this.subscribe();
+
             const registration = await navigator.serviceWorker.ready;
-            const subscription = await registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: base64UrlToBytes(publicKey),
-            });
-
-            await this.save(subscription);
-            this.subscribed = true;
-
             registration.showNotification('Notificações ativadas', {
                 body: 'Você vai receber avisos do UniFocus neste dispositivo.',
                 icon: '/images/pwa/icon-192.png',
@@ -137,6 +140,18 @@ Alpine.data('pushNotifications', ({ publicKey, subscribeUrl, syncedEndpoint }) =
         } finally {
             this.busy = false;
         }
+    },
+
+    /** Inscreve este navegador no push (a permissão já precisa estar concedida). */
+    async subscribe() {
+        const registration = await withTimeout(navigator.serviceWorker.ready, SUBSCRIBE_TIMEOUT_MS);
+        const subscription = await withTimeout(registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: base64UrlToBytes(publicKey),
+        }), SUBSCRIBE_TIMEOUT_MS);
+
+        await this.save(subscription);
+        this.subscribed = true;
     },
 
     async disable() {
@@ -174,4 +189,70 @@ Alpine.data('pushNotifications', ({ publicKey, subscribeUrl, syncedEndpoint }) =
 
         if (!response.ok) throw new Error(`Falha ao sincronizar a inscrição push (${response.status}).`);
     },
-}));
+});
+
+Alpine.data('pushNotifications', createPushNotifications);
+
+/** Espera antes do convite, para não competir com o carregamento (e o pedido de localização). */
+const ONBOARDING_DELAY_MS = 1200;
+
+/**
+ * Convite do primeiro acesso (layouts.partials.notification-onboarding).
+ * Pergunta uma única vez: o servidor registra a pergunta em promptedUrl. Se o
+ * estudante não aceitar, explica que dá para ativar depois em
+ * Configurações → Notificações.
+ *
+ * @param {{push: object, promptedUrl: string}} config
+ */
+Alpine.data('notificationOnboarding', ({ push, promptedUrl }) => {
+    const base = createPushNotifications(push);
+
+    return {
+        ...base,
+
+        /** null (fechado) | 'ask' (convite) | 'later' (como ativar depois) */
+        step: null,
+
+        async init() {
+            if (!this.supported) return;
+
+            await base.init.call(this);
+
+            if (this.permission === 'granted') {
+                /** Já permitido (ex.: app Android): só garante a inscrição, sem perguntar nada. */
+                this.markPrompted();
+
+                if (!this.subscribed) {
+                    await this.subscribe().catch(() => {});
+                }
+
+                return;
+            }
+
+            setTimeout(() => {
+                this.step = this.permission === 'denied' ? 'later' : 'ask';
+                this.markPrompted();
+            }, ONBOARDING_DELAY_MS);
+        },
+
+        async accept() {
+            await this.enable();
+            this.step = this.subscribed ? null : 'later';
+        },
+
+        decline() {
+            this.step = 'later';
+        },
+
+        close() {
+            this.step = null;
+        },
+
+        markPrompted() {
+            fetch(promptedUrl, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+            }).catch(() => {});
+        },
+    };
+});

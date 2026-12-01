@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Notifications\Messages\WebPushMessage;
 
 /**
@@ -10,6 +11,11 @@ use App\Notifications\Messages\WebPushMessage;
  */
 class TestNotification extends PushNotification
 {
+    protected function category(): ?NotificationCategory
+    {
+        return null;
+    }
+
     protected function message(object $notifiable): WebPushMessage
     {
         return new WebPushMessage(

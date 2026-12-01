@@ -10,6 +10,7 @@ use App\Http\Controllers\FriendshipController;
 use App\Http\Controllers\InstitutionMembershipController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationSettingsController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -61,6 +62,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/notifications/{notification}', [NotificationController::class, 'show'])
         ->whereUuid('notification')
         ->name('notifications.show');
+
+    Route::controller(NotificationSettingsController::class)->prefix('settings/notifications')->name('notification-settings.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update');
+        Route::post('/prompted', 'prompted')->name('prompted');
+    });
 
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])
         ->middleware('throttle:30,1')

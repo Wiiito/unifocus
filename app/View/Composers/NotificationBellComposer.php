@@ -2,8 +2,7 @@
 
 namespace App\View\Composers;
 
-use App\Http\Controllers\PushSubscriptionController;
-use App\Support\WebPush\VapidKeys;
+use App\Support\WebPush\PushConfig;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -30,11 +29,7 @@ class NotificationBellComposer
         $view->with([
             'unreadNotificationCount' => $user->unreadNotifications()->count(),
             'recentNotifications' => $user->notifications()->latest()->limit(self::RECENT_LIMIT)->get(),
-            'pushConfig' => [
-                'publicKey' => VapidKeys::fromConfig()?->encodedPublicKey(),
-                'subscribeUrl' => route('push-subscriptions.store'),
-                'syncedEndpoint' => $this->request->session()->get(PushSubscriptionController::SESSION_KEY),
-            ],
+            'pushConfig' => PushConfig::forRequest($this->request),
         ]);
     }
 }

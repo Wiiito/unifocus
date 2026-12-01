@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Notifications\Messages\WebPushMessage;
 use App\Support\Students\AgendaItem;
 use Illuminate\Support\Collection;
@@ -16,6 +17,11 @@ class DeadlinesApproaching extends PushNotification
      * @param  Collection<int, AgendaItem>  $deadlines
      */
     public function __construct(public Collection $deadlines) {}
+
+    protected function category(): ?NotificationCategory
+    {
+        return NotificationCategory::Deadlines;
+    }
 
     protected function message(object $notifiable): WebPushMessage
     {

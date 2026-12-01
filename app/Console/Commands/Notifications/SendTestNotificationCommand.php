@@ -50,9 +50,17 @@ class SendTestNotificationCommand extends Command
             config(['queue.default' => 'sync']);
         }
 
-        $user->notify($this->notificationOfType($type, $user));
+        $notification = $this->notificationOfType($type, $user);
+        $user->notify($notification);
 
         $this->components->info("Notificação \"{$type}\" enviada para {$user->name} <{$user->email}>.");
+
+        if (! $notification->pushesTo($user)) {
+            $this->components->warn('Push não enviado: o estudante desligou este tipo em Configurações → Notificações.');
+
+            return self::SUCCESS;
+        }
+
         $this->reportPushStatus($user, $sender);
 
         return self::SUCCESS;

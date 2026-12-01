@@ -50,6 +50,7 @@
 
             <x-slot name="content">
                 <x-dropdown-link :href="route('profile.edit')">{{ __('Perfil') }}</x-dropdown-link>
+                <x-dropdown-link :href="route('notification-settings.edit')">{{ __('Notificações') }}</x-dropdown-link>
 
                 <x-dropdown-link href="#" x-data x-show="$store.pwa.canInstall" x-cloak
                     @click.prevent="$store.pwa.install()">{{ __('Instalar o app') }}</x-dropdown-link>

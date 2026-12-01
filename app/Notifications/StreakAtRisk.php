@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Notifications\Messages\WebPushMessage;
 
 /**
@@ -11,6 +12,11 @@ use App\Notifications\Messages\WebPushMessage;
 class StreakAtRisk extends PushNotification
 {
     public function __construct(public int $streakDays) {}
+
+    protected function category(): ?NotificationCategory
+    {
+        return NotificationCategory::Streak;
+    }
 
     protected function message(object $notifiable): WebPushMessage
     {

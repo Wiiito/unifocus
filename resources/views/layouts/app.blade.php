@@ -74,6 +74,13 @@
 
     @auth
         <x-location-feedback-modal />
+
+        @if (auth()->user()->notifications_prompted_at === null)
+            @php($pushConfig = \App\Support\WebPush\PushConfig::forRequest(request()))
+            @if ($pushConfig['publicKey'])
+                @include('layouts.partials.notification-onboarding')
+            @endif
+        @endif
     @endauth
 </body>
 

@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
+use App\Models\User;
 use App\Notifications\Channels\WebPushChannel;
 use App\Notifications\Messages\WebPushMessage;
 use Illuminate\Notifications\Notification;
@@ -12,17 +14,47 @@ use Illuminate\Notifications\Notification;
  *
  * Quando a notificação também fica no sino, o clique no push passa por
  * notifications.show, que a marca como lida antes de levar ao destino.
+ *
+ * O push respeita as preferências do estudante (Configurações →
+ * Notificações); o sino recebe sempre.
  */
 abstract class PushNotification extends Notification
 {
     abstract protected function message(object $notifiable): WebPushMessage;
 
     /**
+     * Tipo que o estudante pode desligar. NULL = sempre enviada (ex.: teste).
+     */
+    abstract protected function category(): ?NotificationCategory;
+
+    /**
      * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        return ['database', WebPushChannel::class];
+        return ['database', ...$this->pushChannel($notifiable)];
+    }
+
+    /**
+     * Esta notificação chega ao celular deste estudante (preferências respeitadas)?
+     */
+    public function pushesTo(object $notifiable): bool
+    {
+        return in_array(WebPushChannel::class, $this->via($notifiable), true);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function pushChannel(object $notifiable): array
+    {
+        $category = $this->category();
+
+        if ($category !== null && $notifiable instanceof User && ! $notifiable->wantsPushFor($category)) {
+            return [];
+        }
+
+        return [WebPushChannel::class];
     }
 
     public function toWebPush(object $notifiable): WebPushMessage

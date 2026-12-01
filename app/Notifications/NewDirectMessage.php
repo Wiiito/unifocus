@@ -2,9 +2,9 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Models\Message;
 use App\Models\User;
-use App\Notifications\Channels\WebPushChannel;
 use App\Notifications\Messages\WebPushMessage;
 
 /**
@@ -21,7 +21,12 @@ class NewDirectMessage extends PushNotification
      */
     public function via(object $notifiable): array
     {
-        return [WebPushChannel::class];
+        return $this->pushChannel($notifiable);
+    }
+
+    protected function category(): ?NotificationCategory
+    {
+        return NotificationCategory::Messages;
     }
 
     protected function message(object $notifiable): WebPushMessage

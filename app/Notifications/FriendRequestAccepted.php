@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Models\User;
 use App\Notifications\Messages\WebPushMessage;
 
@@ -11,6 +12,11 @@ use App\Notifications\Messages\WebPushMessage;
 class FriendRequestAccepted extends PushNotification
 {
     public function __construct(public User $friend) {}
+
+    protected function category(): ?NotificationCategory
+    {
+        return NotificationCategory::Friendships;
+    }
 
     protected function message(object $notifiable): WebPushMessage
     {

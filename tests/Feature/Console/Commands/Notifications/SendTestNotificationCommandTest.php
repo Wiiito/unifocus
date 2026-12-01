@@ -47,4 +47,14 @@ class SendTestNotificationCommandTest extends TestCase
 
         Notification::assertNothingSent();
     }
+
+    public function test_warns_when_the_student_turned_off_that_type(): void
+    {
+        $user = User::factory()->create(['notification_preferences' => ['streak' => false]]);
+        Notification::fake();
+
+        $this->artisan('notifications:test', ['user' => $user->id, '--type' => 'foguinho'])
+            ->expectsOutputToContain('Push não enviado')
+            ->assertSuccessful();
+    }
 }
