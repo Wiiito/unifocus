@@ -27,18 +27,18 @@
                     $available = $classGroups->reject($isTaken);
                 @endphp
 
-                <x-ui.card>
+                <x-ui.card class="min-w-0">
                     <form method="POST" action="{{ route('enrollments.join.store') }}" class="flex h-full flex-col gap-md">
                         @csrf
 
                         <div class="flex items-start justify-between gap-sm">
                             <div class="min-w-0">
-                                <x-ui.card-title icon="groups">{{ $first->name }}</x-ui.card-title>
-                                <p class="mt-1 text-xs text-on-surface-variant">
+                                <x-ui.card-title icon="groups" class="break-words [overflow-wrap:anywhere]">{{ $first->name }}</x-ui.card-title>
+                                <p class="mt-1 break-words text-xs text-on-surface-variant">
                                     {{ collect([$first->academicTerm->name, $first->academicTerm->institution->name])->join(' · ') }}
                                 </p>
                             </div>
-                            <x-ui.badge variant="neutral" class="shrink-0">
+                            <x-ui.badge variant="neutral" class="shrink-0 whitespace-nowrap">
                                 {{ trans_choice('{1} :count matéria|[2,*] :count matérias', $classGroups->count()) }}
                             </x-ui.badge>
                         </div>
@@ -48,17 +48,17 @@
 
                             @foreach ($classGroups as $classGroup)
                                 <label @class([
-                                    'flex items-center gap-3 rounded-md bg-surface-container-low px-3 py-2',
+                                    'flex min-w-0 items-center gap-3 rounded-md bg-surface-container-low px-3 py-2',
                                     'cursor-pointer' => ! $isTaken($classGroup),
                                     'opacity-60' => $isTaken($classGroup),
                                 ])>
                                     <input type="checkbox" name="class_group_ids[]" value="{{ $classGroup->id }}"
-                                        class="rounded border-outline-variant text-primary focus:ring-primary"
+                                        class="shrink-0 rounded border-outline-variant text-primary focus:ring-primary"
                                         @checked(! $isTaken($classGroup)) @disabled($isTaken($classGroup))>
                                     <x-ui.subject-dot :subject="$classGroup->subject" />
-                                    <span class="min-w-0 flex-1 truncate text-sm font-semibold text-on-surface">{{ $classGroup->subject->name }}</span>
+                                    <span class="min-w-0 flex-1 break-words text-sm font-semibold text-on-surface [overflow-wrap:anywhere]">{{ $classGroup->subject->name }}</span>
                                     @if ($isTaken($classGroup))
-                                        <x-ui.badge variant="neutral" class="shrink-0">{{ __('Já cursando') }}</x-ui.badge>
+                                        <x-ui.badge variant="neutral" class="shrink-0 whitespace-nowrap">{{ __('Já cursando') }}</x-ui.badge>
                                     @endif
                                 </label>
                             @endforeach
