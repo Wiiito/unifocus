@@ -1,7 +1,7 @@
 {{--
     Barra inferior flutuante do mobile com botão central "+" em destaque.
     Esquerda: Início e Matérias.
-    Centro: Botão "+" que abre a folha com as demais opções (Boletim, Amigos, Mensagens, Notificações).
+    Centro: Botão "+" que abre a folha com as demais opções (Boletim, Amigos, Mensagens).
     Direita: Agenda e Praticar.
 --}}
 @php
@@ -19,7 +19,6 @@
         ['route' => 'report-card', 'active' => 'report-card', 'icon' => 'description', 'label' => __('Boletim')],
         ['route' => 'friends.index', 'active' => 'friends.*', 'icon' => 'group', 'label' => __('Amigos')],
         ['route' => 'messages.index', 'active' => 'messages.*', 'icon' => 'chat_bubble', 'label' => __('Mensagens')],
-        ['route' => 'notification-settings.edit', 'active' => 'notification-settings.*', 'icon' => 'notifications', 'label' => __('Notificações')],
     ];
 
     $isMoreActive = collect($moreItems)->contains(fn (array $item): bool => request()->routeIs($item['active']));
@@ -75,7 +74,7 @@
             {{ __('Mais opções') }}
         </h2>
 
-        <nav aria-label="{{ __('Mais opções') }}" class="mx-auto grid max-w-lg grid-cols-2 gap-2">
+        <nav aria-label="{{ __('Mais opções') }}" class="mx-auto grid max-w-lg grid-cols-3 gap-2">
             @foreach ($moreItems as $item)
                 @php($isActive = request()->routeIs($item['active']))
 

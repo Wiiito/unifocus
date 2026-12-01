@@ -180,12 +180,33 @@
 
             {{-- Topbar da Home Mobile --}}
             <header class="relative mx-auto flex w-full max-w-4xl items-center justify-between px-gutter pt-4">
-                <a href="{{ route('profile.edit') }}"
-                   title="{{ __('Configurações') }}"
-                   aria-label="{{ __('Configurações') }}"
-                   class="flex size-11 items-center justify-center rounded-full bg-white/15 text-white shadow-sm backdrop-blur-md transition-all duration-normal ease-bounce hover:scale-110 hover:rotate-45 hover:bg-white/25 hover:shadow-lg active:scale-90 dark:bg-slate-900/20 dark:text-slate-900 dark:hover:bg-slate-900/30">
-                    <x-ui.icon name="settings" size="text-2xl" />
-                </a>
+                {{-- Configurações da conta (mesmas opções da engrenagem das demais páginas) --}}
+                <x-dropdown align="left" width="48">
+                    <x-slot name="trigger">
+                        <button type="button"
+                           title="{{ __('Configurações') }}"
+                           aria-label="{{ __('Configurações') }}"
+                           class="flex size-11 items-center justify-center rounded-full bg-white/15 text-white shadow-sm backdrop-blur-md transition-all duration-normal ease-bounce hover:scale-110 hover:rotate-45 hover:bg-white/25 hover:shadow-lg active:scale-90 dark:bg-slate-900/20 dark:text-slate-900 dark:hover:bg-slate-900/30">
+                            <x-ui.icon name="settings" size="text-2xl" />
+                        </button>
+                    </x-slot>
+
+                    <x-slot name="content">
+                        <x-dropdown-link :href="route('profile.edit')">{{ __('Perfil') }}</x-dropdown-link>
+                        <x-dropdown-link :href="route('notification-settings.edit')">{{ __('Notificações') }}</x-dropdown-link>
+
+                        <x-dropdown-link href="#" x-data x-show="$store.pwa.canInstall" x-cloak
+                            @click.prevent="$store.pwa.install()">{{ __('Instalar o app') }}</x-dropdown-link>
+
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <x-dropdown-link :href="route('logout')"
+                                onclick="event.preventDefault(); this.closest('form').submit();">
+                                {{ __('Sair') }}
+                            </x-dropdown-link>
+                        </form>
+                    </x-slot>
+                </x-dropdown>
 
                 <div class="flex items-center gap-2">
                     <x-application-logo class="w-8 drop-shadow-sm" />
