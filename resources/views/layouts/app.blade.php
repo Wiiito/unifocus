@@ -71,6 +71,10 @@
     </div>
 
     @include('layouts.partials.bottom-nav')
+
+    @auth
+        <x-location-feedback-modal />
+    @endauth
 </body>
 
 </html>

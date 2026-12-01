@@ -1,6 +1,6 @@
 import Alpine from 'alpinejs';
 import './pwa';
-import { LocationTracker } from './location-tracker';
+import { LocationTracker, locationPermissionState } from './location-tracker';
 
 window.LocationTracker = LocationTracker;
 
@@ -12,6 +12,68 @@ window.LocationTracker = LocationTracker;
 const LOCATION_INTERVAL_MS = 10 * 60 * 1000;
 const LOCATION_SENT_AT_KEY = 'unifocus_location_sent_at';
 const locationEndpoint = document.querySelector('meta[name="location-endpoint"]')?.content;
+
+/**
+ * Texto do modal de localização para cada LocationError.reason.
+ *
+ * @type {Record<string, {icon: string, title: string, message: string, hint?: string, canRetry: boolean, reload?: boolean}>}
+ */
+const LOCATION_FEEDBACK = {
+    denied: {
+        icon: 'location_off',
+        title: 'Localização bloqueada',
+        message: 'O UniFocus não tem permissão para acessar sua localização, por isso não dá para mostrar quem estuda perto de você.',
+        hint: 'Para liberar: toque no cadeado ao lado do endereço (ou em Configurações do app > Permissões > Localização), escolha "Permitir" e depois toque em Atualizar.',
+        canRetry: false,
+    },
+    unavailable: {
+        icon: 'gps_off',
+        title: 'Não encontramos sua posição',
+        message: 'O aparelho não conseguiu determinar onde você está.',
+        hint: 'Confira se a localização (GPS) do celular está ligada e tente de novo.',
+        canRetry: true,
+    },
+    timeout: {
+        icon: 'timer_off',
+        title: 'A localização demorou demais',
+        message: 'O sinal de GPS não respondeu a tempo.',
+        hint: 'Tente novamente, de preferência perto de uma janela ou com o Wi-Fi ligado.',
+        canRetry: true,
+    },
+    unsupported: {
+        icon: 'location_disabled',
+        title: 'Localização indisponível',
+        message: 'Este navegador ou dispositivo não oferece acesso à localização.',
+        canRetry: false,
+    },
+    insecure: {
+        icon: 'lock_open',
+        title: 'Conexão não segura',
+        message: 'O navegador só libera a localização em páginas acessadas por HTTPS.',
+        canRetry: false,
+    },
+    network: {
+        icon: 'wifi_off',
+        title: 'Sem conexão',
+        message: 'Encontramos sua posição, mas não conseguimos enviá-la ao UniFocus.',
+        hint: 'Verifique sua internet e tente novamente.',
+        canRetry: true,
+    },
+    session: {
+        icon: 'login',
+        title: 'Sessão expirada',
+        message: 'Sua sessão terminou. Recarregue a página para entrar de novo.',
+        canRetry: false,
+        reload: true,
+    },
+    server: {
+        icon: 'error',
+        title: 'Não foi possível salvar',
+        message: 'Algo deu errado ao registrar sua localização.',
+        hint: 'Tente novamente em alguns instantes.',
+        canRetry: true,
+    },
+};
 
 const readLocationSentAt = () => {
     try {
@@ -37,16 +99,52 @@ const shareLocation = ({ onSuccess = () => {}, onError = () => {} } = {}) => {
     }).captureOnce();
 };
 
+/**
+ * Envio automático ao abrir o app. Fica em silêncio quando falha: se o
+ * usuário já bloqueou, não insistimos no pedido; o modal só aparece quando
+ * ele toca em Atualizar (shareLocationButton).
+ */
 if (locationEndpoint && Date.now() - readLocationSentAt() > LOCATION_INTERVAL_MS) {
-    shareLocation({ onError: (err) => console.debug('[localização]', err.message) });
+    locationPermissionState().then((state) => {
+        if (state !== 'denied') {
+            shareLocation({ onError: (err) => console.debug('[localização]', err.reason, err.message) });
+        }
+    });
 }
+
+/** Conteúdo do modal de localização (components/location-feedback-modal). */
+Alpine.store('locationFeedback', {
+    icon: 'location_off',
+    title: '',
+    message: '',
+    hint: '',
+    canRetry: false,
+    reload: false,
+    onRetry: null,
+
+    open(reason, onRetry = null) {
+        const feedback = LOCATION_FEEDBACK[reason] ?? LOCATION_FEEDBACK.server;
+
+        Object.assign(this, { hint: '', reload: false, ...feedback, onRetry });
+        window.dispatchEvent(new CustomEvent('open-modal', { detail: 'location-feedback' }));
+    },
+
+    close() {
+        window.dispatchEvent(new CustomEvent('close-modal', { detail: 'location-feedback' }));
+    },
+
+    retry() {
+        this.close();
+        this.onRetry?.();
+    },
+});
 
 /** Botão "Atualizar" das pessoas próximas: envia a posição agora e recarrega a lista. */
 Alpine.data('shareLocationButton', () => ({
     busy: false,
 
     share() {
-        if (!locationEndpoint) {
+        if (!locationEndpoint || this.busy) {
             return;
         }
 
@@ -55,7 +153,7 @@ Alpine.data('shareLocationButton', () => ({
             onSuccess: () => window.location.reload(),
             onError: (err) => {
                 this.busy = false;
-                alert(err.message);
+                Alpine.store('locationFeedback').open(err.reason, () => this.share());
             },
         });
     },
