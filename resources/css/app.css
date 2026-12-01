@@ -306,6 +306,91 @@
     .agenda-expand-leave {
         transition: clip-path 0.44s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.32s ease-in;
     }
+
+    /*
+     * Feedback de clique (resources/js/click-feedback.js).
+     * - .page-progress: barra no topo enquanto a próxima página carrega.
+     * - [data-busy]: botão de formulário enviado (JS) ou ação Livewire em andamento
+     *   (o Livewire 4 marca o elemento que disparou a requisição com data-loading).
+     * - [data-navigating]: link clicado aguardando a próxima página.
+     */
+    .page-progress {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 9999;
+        height: 3px;
+        pointer-events: none;
+        background: linear-gradient(90deg, var(--primary), var(--primary-container));
+        box-shadow: 0 0 8px var(--primary-container);
+        transform-origin: left;
+        transform: scaleX(0);
+        opacity: 0;
+    }
+
+    .page-progress[data-state='loading'] {
+        opacity: 1;
+        animation: page-progress-grow 8s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+    }
+
+    .page-progress[data-state='done'] {
+        opacity: 0;
+        transform: scaleX(1);
+        transition: transform 0.2s ease-out, opacity 0.3s ease 0.15s;
+    }
+
+    button[data-busy],
+    button[data-loading],
+    form[data-loading] button[type='submit'] {
+        cursor: progress;
+        pointer-events: none;
+        opacity: 0.75;
+    }
+
+    button[data-busy]::before,
+    button[data-loading]::before,
+    form[data-loading] button[type='submit']::before {
+        content: '';
+        display: inline-block;
+        flex-shrink: 0;
+        width: 1em;
+        height: 1em;
+        margin-inline-end: 0.15em;
+        vertical-align: -0.15em;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 9999px;
+        animation: click-spin 0.7s linear infinite;
+    }
+
+    /* O spinner toma o lugar do ícone do botão. */
+    button[data-busy] > .icon,
+    button[data-loading] > .icon,
+    form[data-loading] button[type='submit'] > .icon {
+        display: none;
+    }
+
+    [data-navigating] {
+        cursor: progress;
+        opacity: 0.6;
+        transition: opacity var(--transition-fast);
+    }
+
+    @keyframes page-progress-grow {
+        0% { transform: scaleX(0); }
+        10% { transform: scaleX(0.3); }
+        100% { transform: scaleX(0.92); }
+    }
+
+    @keyframes click-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .page-progress[data-state='loading'] {
+            animation: none;
+            transform: scaleX(0.6);
+        }
+    }
 }
 
 /* ==========================================================================

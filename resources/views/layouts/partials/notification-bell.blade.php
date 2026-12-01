@@ -57,7 +57,7 @@
                 <template x-if="supported && permission !== 'denied' && ! subscribed">
                     <div class="flex items-center justify-between gap-sm">
                         <p class="text-on-surface-variant">{{ __('Receba avisos de mensagens, amizades, prazos e do foguinho.') }}</p>
-                        <x-ui.button type="button" class="shrink-0 !px-4 !py-1.5 !text-xs" x-on:click="enable()" x-bind:disabled="busy">
+                        <x-ui.button type="button" class="shrink-0 !px-4 !py-1.5 !text-xs" x-on:click="enable()" x-bind:disabled="busy" x-bind:data-busy="busy || null">
                             {{ __('Ativar') }}
                         </x-ui.button>
                     </div>
@@ -70,7 +70,7 @@
                             {{ __('Notificações ativas neste dispositivo.') }}
                         </p>
                         <button type="button" class="shrink-0 text-xs font-semibold text-primary hover:underline"
-                            @click="disable()" :disabled="busy">{{ __('Desativar') }}</button>
+                            @click="disable()" :disabled="busy" :data-busy="busy || null">{{ __('Desativar') }}</button>
                     </div>
                 </template>
 

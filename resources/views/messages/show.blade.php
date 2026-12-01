@@ -20,9 +20,10 @@
             @csrf
             <x-text-input id="chat-body" name="body" class="block w-full" maxlength="2000" autocomplete="off"
                 :placeholder="__('Escreva uma mensagem')" :aria-label="__('Mensagem')" required />
-            <x-ui.button>{{ __('Enviar') }}</x-ui.button>
+            <x-ui.button id="chat-send">{{ __('Enviar') }}</x-ui.button>
         </form>
         <x-input-error :messages="$errors->get('body')" class="mt-1" />
+        <p id="chat-error" class="mt-1 hidden text-sm text-error" role="alert"></p>
     </x-ui.card>
 
     {{-- Polling: pede só o que veio depois da última mensagem exibida; pausa com a aba oculta. --}}
@@ -31,6 +32,8 @@
             const log = document.getElementById('chat-log');
             const form = document.getElementById('chat-form');
             const input = document.getElementById('chat-body');
+            const sendButton = document.getElementById('chat-send');
+            const errorBox = document.getElementById('chat-error');
             const pollUrl = @json(route('messages.poll', $friend->id));
             const csrf = @json(csrf_token());
             const intervalMs = 3000;
@@ -73,22 +76,61 @@
                 }
             };
 
+            const showError = (message) => {
+                errorBox.textContent = message;
+                errorBox.classList.toggle('hidden', !message);
+            };
+
+            /** Mostra a bolha na hora, esmaecida, e confirma (ou desfaz) quando o servidor responder. */
+            const pendingBubble = (body) => {
+                const bubble = document.createElement('div');
+                bubble.className = 'max-w-[80%] self-end rounded-lg bg-primary px-3 py-2 text-sm text-on-primary opacity-60';
+
+                const text = document.createElement('p');
+                text.className = 'whitespace-pre-wrap break-words';
+                text.textContent = body;
+
+                const time = document.createElement('span');
+                time.className = 'mt-0.5 block text-right text-[0.65rem] opacity-70';
+                time.textContent = @json(__('Enviando...'));
+
+                bubble.append(text, time);
+                log.append(bubble);
+                log.scrollTop = log.scrollHeight;
+
+                return bubble;
+            };
+
             form.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 const body = input.value.trim();
-                if (!body) return;
+                if (!body || sendButton.dataset.busy) return;
+
                 input.value = '';
+                showError('');
+                sendButton.dataset.busy = 'true';
+                const bubble = pendingBubble(body);
 
-                const response = await fetch(form.action, {
-                    method: 'POST',
-                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
-                    body: JSON.stringify({ body }),
-                });
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                        body: JSON.stringify({ body }),
+                    });
 
-                if (response.ok) {
+                    if (!response.ok) throw new Error(String(response.status));
+
+                    bubble.remove();
                     append((await response.json()).message);
-                } else {
-                    input.value = body;
+                } catch (error) {
+                    bubble.remove();
+                    if (!input.value) input.value = body;
+                    showError(error.message === '419'
+                        ? @json(__('Sua sessão expirou. Recarregue a página para continuar.'))
+                        : @json(__('Não foi possível enviar a mensagem. Tente novamente.')));
+                } finally {
+                    delete sendButton.dataset.busy;
+                    input.focus();
                 }
             });
 

@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import './pwa';
+import './click-feedback';
 import { LocationTracker, locationPermissionState } from './location-tracker';
 
 window.LocationTracker = LocationTracker;
@@ -156,6 +157,51 @@ Alpine.data('shareLocationButton', () => ({
                 Alpine.store('locationFeedback').open(err.reason, () => this.share());
             },
         });
+    },
+}));
+
+/**
+ * Botão "Adicionar" das pessoas próximas: envia o pedido por fetch e troca o
+ * botão na hora (Pedido enviado / Mensagem), sem esperar a página recarregar.
+ * Sem JS, o <form> continua funcionando com o POST normal.
+ */
+Alpine.data('friendRequestButton', () => ({
+    state: 'idle',
+    error: '',
+    chatUrl: '',
+
+    async send(form) {
+        if (this.state === 'busy') {
+            return;
+        }
+
+        this.state = 'busy';
+        this.error = '';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+                credentials: 'same-origin',
+            });
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                this.state = 'idle';
+                this.error = response.status === 419
+                    ? 'Sua sessão expirou. Recarregue a página.'
+                    : Object.values(data.errors ?? {}).flat()[0] ?? 'Não foi possível enviar o pedido. Tente novamente.';
+
+                return;
+            }
+
+            this.chatUrl = data.chatUrl;
+            this.state = data.accepted ? 'friends' : 'sent';
+        } catch {
+            this.state = 'idle';
+            this.error = 'Sem conexão. Tente novamente.';
+        }
     },
 }));
 

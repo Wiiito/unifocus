@@ -9,6 +9,7 @@ use App\Models\Friendship;
 use App\Models\User;
 use App\Support\Locations\NearbyStudents;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -44,7 +45,11 @@ class FriendshipController extends Controller
         ]);
     }
 
-    public function store(FriendRequestRequest $request, SendFriendRequest $sendFriendRequest, NearbyStudents $nearbyStudents): RedirectResponse
+    /**
+     * O botão "Adicionar" das pessoas próximas envia por fetch (JSON) e troca
+     * de estado na hora; o formulário por e-mail segue com redirect.
+     */
+    public function store(FriendRequestRequest $request, SendFriendRequest $sendFriendRequest, NearbyStudents $nearbyStudents): RedirectResponse|JsonResponse
     {
         $addressee = $request->filled('email')
             ? User::where('email', $request->validated('email'))->firstOrFail()
@@ -52,9 +57,19 @@ class FriendshipController extends Controller
 
         $friendship = $sendFriendRequest->handle($request->user(), $addressee);
 
-        return redirect()->route('friends.index')->with('flash', $friendship->isAccepted()
+        $message = $friendship->isAccepted()
             ? __('Agora vocês são amigos!')
-            : __('Pedido de amizade enviado.'));
+            : __('Pedido de amizade enviado.');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'accepted' => $friendship->isAccepted(),
+                'chatUrl' => route('messages.show', $addressee->id),
+            ], 201);
+        }
+
+        return redirect()->route('friends.index')->with('flash', $message);
     }
 
     /**

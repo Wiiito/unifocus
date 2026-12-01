@@ -95,7 +95,7 @@
         <div class="mb-sm flex items-center justify-between gap-sm">
             <x-ui.card-title icon="near_me">{{ __('Pessoas próximas') }}</x-ui.card-title>
 
-            <button type="button" x-data="shareLocationButton" @click="share" :disabled="busy"
+            <button type="button" x-data="shareLocationButton" @click="share" :disabled="busy" :data-busy="busy || null"
                 class="flex shrink-0 items-center gap-1 text-sm font-medium text-primary transition duration-fast hover:text-primary-hover disabled:opacity-50">
                 <x-ui.icon name="my_location" size="text-lg" />
                 <span x-text="busy ? '{{ __('Localizando...') }}' : '{{ __('Atualizar') }}'">{{ __('Atualizar') }}</span>
@@ -134,11 +134,31 @@
                         @elseif (in_array($person['user']->id, $pendingIds, true))
                             <span class="shrink-0 text-xs font-medium text-on-surface-variant">{{ __('Pedido pendente') }}</span>
                         @else
-                            <form method="POST" action="{{ route('friends.store') }}">
-                                @csrf
-                                <input type="hidden" name="user_id" value="{{ $person['user']->id }}">
-                                <x-ui.button class="!px-4 !py-1.5">{{ __('Adicionar') }}</x-ui.button>
-                            </form>
+                            <div x-data="friendRequestButton" class="flex shrink-0 flex-col items-end gap-1">
+                                <form method="POST" action="{{ route('friends.store') }}" x-show="state === 'idle' || state === 'busy'"
+                                    @submit.prevent="send($el)">
+                                    @csrf
+                                    <input type="hidden" name="user_id" value="{{ $person['user']->id }}">
+                                    <x-ui.button class="!px-4 !py-1.5" x-bind:data-busy="state === 'busy' || null">
+                                        <x-ui.icon name="person_add" size="text-lg" />
+                                        {{ __('Adicionar') }}
+                                    </x-ui.button>
+                                </form>
+
+                                <span x-cloak x-show="state === 'sent'" x-transition
+                                    class="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300" role="status">
+                                    <x-ui.icon name="check_circle" size="text-lg" />
+                                    {{ __('Pedido enviado') }}
+                                </span>
+
+                                <a x-cloak x-show="state === 'friends'" x-transition :href="chatUrl"
+                                    class="flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover">
+                                    <x-ui.icon name="chat" size="text-lg" />
+                                    {{ __('Agora são amigos · Mensagem') }}
+                                </a>
+
+                                <p x-cloak x-show="error" x-text="error" class="max-w-48 text-right text-xs text-error" role="alert"></p>
+                            </div>
                         @endif
                     </li>
                 @endforeach

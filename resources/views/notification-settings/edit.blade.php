@@ -37,7 +37,7 @@
                             <x-ui.icon name="notifications_off" size="text-lg" />
                             {{ __('Notificações desativadas neste dispositivo.') }}
                         </p>
-                        <x-ui.button type="button" class="shrink-0 !px-4 !py-1.5" x-on:click="enable()" x-bind:disabled="busy">
+                        <x-ui.button type="button" class="shrink-0 !px-4 !py-1.5" x-on:click="enable()" x-bind:disabled="busy" x-bind:data-busy="busy || null">
                             {{ __('Ativar') }}
                         </x-ui.button>
                     </div>
@@ -49,7 +49,7 @@
                             <x-ui.icon name="notifications_active" size="text-lg" class="text-primary" />
                             {{ __('Notificações ativas neste dispositivo.') }}
                         </p>
-                        <x-ui.button type="button" variant="secondary" class="shrink-0 !px-4 !py-1.5" x-on:click="disable()" x-bind:disabled="busy">
+                        <x-ui.button type="button" variant="secondary" class="shrink-0 !px-4 !py-1.5" x-on:click="disable()" x-bind:disabled="busy" x-bind:data-busy="busy || null">
                             {{ __('Desativar') }}
                         </x-ui.button>
                     </div>

@@ -86,6 +86,29 @@ class NearbyStudentsTest extends TestCase
         $this->assertSame(FriendshipStatus::Pending, $friendship->status);
     }
 
+    public function test_nearby_request_sent_by_fetch_answers_with_json(): void
+    {
+        $user = $this->userAt(self::LATITUDE, self::LONGITUDE);
+        $nearby = $this->userAt(self::LATITUDE + 0.01, self::LONGITUDE);
+        $farAway = $this->userAt(self::LATITUDE + 1, self::LONGITUDE);
+
+        $this->actingAs($user)
+            ->postJson(route('friends.store'), ['user_id' => $nearby->id])
+            ->assertCreated()
+            ->assertExactJson([
+                'message' => 'Pedido de amizade enviado.',
+                'accepted' => false,
+                'chatUrl' => route('messages.show', $nearby->id),
+            ]);
+
+        $this->actingAs($user)
+            ->postJson(route('friends.store'), ['user_id' => $farAway->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => 'Essa pessoa não está mais perto de você.']);
+
+        $this->assertSame(1, Friendship::count());
+    }
+
     public function test_cannot_send_a_request_by_id_to_someone_who_is_not_nearby(): void
     {
         $user = $this->userAt(self::LATITUDE, self::LONGITUDE);

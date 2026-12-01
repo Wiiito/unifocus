@@ -25,8 +25,8 @@
 
     {{-- Só a folha de estilos: esta área usa o Alpine embutido no bundle do
     Livewire, então o app.js (que importa e inicializa outra instância do
-    Alpine) fica de fora para não colidir com ele. --}}
-    @vite('resources/css/app.css')
+    Alpine) fica de fora para não colidir com ele. O click-feedback não usa Alpine. --}}
+    @vite(['resources/css/app.css', 'resources/js/click-feedback.js'])
 
     @livewireStyles
 </head>
